@@ -14,7 +14,9 @@ import db
 from downloader import (
     DownloadError, Downloader, Link, Recognizer, cleanup, find_link, to_mp3,
 )
-from keyboards import main_menu, media_kb, song_kb
+from h_music import search_and_reply
+from keyboards import media_kb, song_kb
+from music import Music
 from texts import t
 
 log = logging.getLogger(__name__)
@@ -38,13 +40,36 @@ async def _safe_delete(msg: Message | None) -> None:
             pass
 
 
+PLATFORM_NAMES = {"instagram": "Instagram", "youtube": "YouTube", "tiktok": "TikTok"}
+_last_alert: dict[str, float] = {}
+
+
+async def alert_admins(bot: Bot, config, platform: str, detail: str) -> None:
+    """Tell admins (at most once an hour per platform) that a platform blocks the server."""
+    import time
+    now = time.monotonic()
+    if now - _last_alert.get(platform, -1e9) < 3600:
+        return
+    _last_alert[platform] = now
+    text = (f"⚠️ <b>{PLATFORM_NAMES.get(platform, platform)}</b> serverni blokladi.\n"
+            f"<code>{escape(detail[:300])}</code>\n\n"
+            f"Yechim: Render → Environment'ga yangi <code>{platform.upper()}_COOKIES</code> qo'shing yoki "
+            f"Manual Deploy → Clear build cache & deploy (yt-dlp yangilanadi).")
+    for admin_id in config.admin_ids:
+        try:
+            await bot.send_message(admin_id, text)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 @router.message(F.text | F.caption)
 async def on_link(message: Message, user: db.User, session: AsyncSession, bot: Bot, bot_username: str,
-                  dl: Downloader, is_private: bool):
+                  dl: Downloader, music: Music, is_private: bool, config):
     link = find_link(message.text or message.caption)
     if link is None:
-        if is_private:
-            await message.answer(t(user.lang, "not_link"), reply_markup=main_menu(user.lang))
+        text = message.text or ""
+        if is_private and text and not text.startswith("/"):
+            await search_and_reply(message, text, user, session, music, bot)  # treat it as a song name
         return
     if user.id in _active:
         if is_private:
@@ -88,8 +113,10 @@ async def on_link(message: Message, user: db.User, session: AsyncSession, bot: B
     except DownloadError as e:
         await db.add_event(session, user.id, "error", link.platform)
         offer_mp3 = e.code in ("too_big", "too_long")
+        if e.code == "platform_blocked":
+            await alert_admins(bot, config, link.platform, str(e))
         try:
-            await status.edit_text(t(user.lang, f"err_{e.code}"),
+            await status.edit_text(t(user.lang, f"err_{e.code}", platform=PLATFORM_NAMES.get(link.platform, "")),
                                    reply_markup=media_kb(user.lang, media.id, with_song=False) if offer_mp3 else None)
         except TelegramBadRequest:
             pass
@@ -149,7 +176,7 @@ async def find_song(call: CallbackQuery, user: db.User, session: AsyncSession, b
             song = await rec.recognize(path) or {}
         except DownloadError as e:
             await db.add_event(session, user.id, "error", media.platform)
-            await status.edit_text(t(user.lang, f"err_{e.code}"))
+            await status.edit_text(t(user.lang, f"err_{e.code}", platform=PLATFORM_NAMES.get(media.platform, "")))
             return
         finally:
             _active.discard(user.id)
@@ -224,7 +251,7 @@ async def get_mp3(call: CallbackQuery, user: db.User, session: AsyncSession, bot
         await _safe_delete(status)
     except DownloadError as e:
         await db.add_event(session, user.id, "error", media.platform)
-        await status.edit_text(t(user.lang, f"err_{e.code}"))
+        await status.edit_text(t(user.lang, f"err_{e.code}", platform=PLATFORM_NAMES.get(media.platform, "")))
     finally:
         _active.discard(user.id)
         cleanup(src)

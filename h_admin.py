@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import db
 from keyboards import admin_kb
+from texts import all_variants
 
 log = logging.getLogger(__name__)
 router = Router(name="admin")
@@ -44,7 +45,9 @@ async def stats_text(session: AsyncSession) -> str:
         f"{plat}\n"
         f"   MP3: <b>{s['audios']}</b>\n"
         f"   Keshdan bir zumda: <b>{s['cached']}</b>\n\n"
-        f"🎵 <b>Qo'shiq qidiruvlari:</b> {songs_total}{rate}\n"
+        f"🎵 <b>Videodan qo'shiq aniqlash:</b> {songs_total}{rate}\n"
+        f"🔎 <b>Nom bo'yicha qidiruv:</b> {s['searches']} (24 soat: {s['searches_1d']})\n"
+        f"🎧 <b>Yuborilgan qo'shiqlar:</b> {s['tracks']}\n"
         f"⚠️ Xatolar (24 soat): <b>{s['errors_1d']}</b>"
     )
 
@@ -63,6 +66,7 @@ async def admin(message: Message):
 
 
 @router.message(Command("stats"))
+@router.message(F.text.in_(all_variants("btn_stats")))
 async def stats_cmd(message: Message, session: AsyncSession):
     await message.answer(await stats_text(session))
 

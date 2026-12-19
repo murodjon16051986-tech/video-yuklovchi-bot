@@ -49,6 +49,16 @@ def _load_dotenv(path: str = ".env") -> None:
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+def _cookies(name: str) -> str:
+    """Cookie file contents from an env var or a Render Secret File (/etc/secrets/<name>_cookies.txt)."""
+    value = os.getenv(f"{name.upper()}_COOKIES", "")
+    for path in (f"/etc/secrets/{name}_cookies.txt", f"{name}_cookies.txt"):
+        if not value and os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                value = f.read()
+    return value
+
+
 def load_config() -> Config:
     _load_dotenv()
     token = os.getenv("BOT_TOKEN", "").strip()
@@ -69,6 +79,6 @@ def load_config() -> Config:
         port=int(os.getenv("PORT", "8080")),
         required_channels=_list(os.getenv("REQUIRED_CHANNELS", "")),
         max_parallel=int(os.getenv("MAX_PARALLEL", "2")),
-        instagram_cookies=os.getenv("INSTAGRAM_COOKIES", ""),
-        youtube_cookies=os.getenv("YOUTUBE_COOKIES", ""),
+        instagram_cookies=_cookies("instagram"),
+        youtube_cookies=_cookies("youtube"),
     )

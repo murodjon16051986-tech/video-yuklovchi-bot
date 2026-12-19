@@ -171,6 +171,9 @@ async def stats(s: AsyncSession) -> dict:
         "songs": await e(Event.kind == "song"), "song_miss": await e(Event.kind == "song_miss"),
         "errors_1d": await e(Event.kind == "error", Event.created_at >= d1),
         "cached": await e(Event.cached.is_(True)),
+        "searches": await e(Event.kind == "search"),
+        "searches_1d": await e(Event.kind == "search", Event.created_at >= d1),
+        "tracks": await e(Event.kind == "track"),
         "by_platform": by_platform, "by_platform_1d": by_platform_1d,
     }
 

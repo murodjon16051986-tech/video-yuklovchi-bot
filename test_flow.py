@@ -13,7 +13,7 @@ from datetime import datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///test.db")
-os.environ.update(BOT_TOKEN="123456:TEST", ADMIN_IDS="1", USE_POLLING=os.environ.get("USE_POLLING", "1"))
+os.environ.update(BOT_TOKEN="123456:TEST", ADMIN_IDS="1", THROTTLE_RATE="1000", USE_POLLING=os.environ.get("USE_POLLING", "1"))
 if os.path.exists("test.db"):
     os.remove("test.db")
 
@@ -80,7 +80,7 @@ class FakeSession(BaseSession):
             return self._msg(method.chat_id, video=Video(file_id="VID123", file_unique_id="u", width=640,
                                                          height=360, duration=40, file_size=500_000))
         if isinstance(method, SendAudio):
-            if not isinstance(method.audio, str):
+            if hasattr(method.audio, "path"):
                 self.uploaded.append(os.path.getsize(method.audio.path))
             return self._msg(method.chat_id, audio=Audio(file_id="AUD123", file_unique_id="a", duration=40))
         if isinstance(method, (SendMessage, SendPhoto)):
@@ -256,12 +256,64 @@ async def run():
     assert edits and "🔒" in edits[-1].text
     print("✓ private/blocked video → clear message")
 
+    # platform blocks the server → friendly message + one admin alert per hour
+    async def bot_check(link):
+        raise downloader.Downloader._classify(Exception(
+            "ERROR: [youtube] x: Sign in to confirm you’re not a bot. Use --cookies"))
+    dp["dl"].video = bot_check
     fake.calls.clear()
-    await feed(msg(U, "salom"))
-    assert "havolasini" in fake.to(U, SendMessage)[0].text
+    await feed(msg(U, "https://youtube.com/shorts/aaaaaaaaaaa"))
+    await feed(msg(U, "https://youtube.com/shorts/bbbbbbbbbbb"))
+    edits = [c for c in fake.calls if isinstance(c, EditMessageText)]
+    assert "YouTube hozircha" in edits[-1].text, edits[-1].text
+    alerts = [c for c in fake.to(ADMIN, SendMessage) if "serverni blokladi" in c.text]
+    assert len(alerts) == 1 and "YOUTUBE_COOKIES" in alerts[0].text
+    print("✓ YouTube bot-check → clear message, admin alerted once")
+
+    # song search by name
+    music = dp["music"]
+    tracks = [{"id": "dz1", "title": "Bevafo", "artist": "Shahzoda", "duration": 201, "preview": "http://p/1.mp3",
+               "cover": "http://c/1.jpg", "album": "Best", "link": "https://www.deezer.com/track/1", "source": "deezer"},
+              {"id": "dz2", "title": "Yor-yor", "artist": "Shahzoda", "duration": 180, "preview": "http://p/2.mp3",
+               "cover": "", "album": "", "link": "", "source": "deezer"}]
+    queries = []
+
+    async def fake_search(q, limit=8):
+        queries.append(q)
+        return [] if "qwerty" in q else tracks
+
+    async def fake_track(tid):
+        return next((x for x in tracks if x["id"] == tid), None)
+
+    async def fake_dl(url, limit=0):
+        return b"ID3" + b"\0" * 5000
+    music.search, music.track, music.download = fake_search, fake_track, fake_dl
+
+    fake.calls.clear()
+    await feed(msg(U, "shahzoda bevafo"))
+    res = fake.to(U, SendMessage)[-1]
+    labels = [r[0].text for r in res.reply_markup.inline_keyboard]
+    assert "1. Shahzoda — Bevafo · 3:21" == labels[0] and len(labels) == 2, labels
+    await feed(cb(U, "trk:dz1", with_video=False))
+    au = fake.to(U, SendAudio)[-1]
+    assert au.title == "Bevafo" and au.performer == "Shahzoda" and "30" in au.caption
+    urls = [b.url for row in au.reply_markup.inline_keyboard for b in row]
+    assert any("deezer.com" in u for u in urls) and any("spotify" in u for u in urls)
+    print("✓ song name → list → 30s preview with Deezer/Spotify/YouTube links")
+
+    fake.calls.clear()
+    await feed(msg(U, "qwertyqwerty"))
+    assert "topilmadi" in fake.to(U, SendMessage)[-1].text
+    await feed(msg(U, "a"))
+    assert "kamida 2" in fake.to(U, SendMessage)[-1].text
     await feed(msg(U, "hello", chat_id=-100, chat_type="supergroup"))
     assert not fake.to(-100, SendMessage)
-    print("✓ non-links: hint in private, silence in groups")
+    print("✓ no results / too short / silence in groups")
+
+    fake.calls.clear()
+    await feed(cb(U, f"sq:{media_id}", with_video=False))
+    assert queries[-1] == "Test Artist Test Song" and fake.to(U, SendMessage)
+    print("✓ Shazam result → '🔎 Qo'shiqni tinglash' searches the recognized song")
 
     dp["dl"].video = video_via_local
     fake.calls.clear()
@@ -271,11 +323,22 @@ async def run():
 
     # admin-only stats
     fake.calls.clear()
+    await feed(msg(ADMIN, "/start"))
+    kb_admin = [b.text for row in fake.to(ADMIN, SendMessage)[-1].reply_markup.keyboard for b in row]
+    await feed(msg(U, "/start"))
+    kb_user = [b.text for row in fake.to(U, SendMessage)[-1].reply_markup.keyboard for b in row]
+    assert "📊 Statistika" in kb_admin and "📊 Statistika" not in kb_user
+    await feed(msg(ADMIN, "📊 Statistika"))
+    assert "Bot statistikasi" in fake.to(ADMIN, SendMessage)[-1].text
+    print("✓ '📊 Statistika' button only on the admin's keyboard")
+
+    fake.calls.clear()
     await feed(msg(U, "/stats"))
     assert not any("statistikasi" in (c.text or "") for c in fake.to(U, SendMessage))
     await feed(msg(ADMIN, "/stats"))
     st = fake.to(ADMIN, SendMessage)[-1].text
     assert "Jami: <b>3</b>" in st and "Videolar: <b>3</b>" in st and "Guruhlar: <b>1</b>" in st, st
+    assert "Nom bo'yicha qidiruv:</b> 3" in st and "Yuborilgan qo'shiqlar:</b> 1" in st, st
     print("✓ stats visible only to admin:\n" + "\n".join("     " + l for l in st.split("\n")))
 
     await feed(msg(ADMIN, "/ban 200"))
@@ -283,6 +346,22 @@ async def run():
     await feed(msg(U2, "https://youtu.be/dQw4w9WgXcQ"))
     assert "⛔️" in fake.to(U2, SendMessage)[0].text
     print("✓ ban")
+
+    import middlewares
+    th = middlewares.ThrottleMiddleware(rate=6)
+    answered = []
+
+    class Ev:
+        async def answer(self, text):
+            answered.append(text)
+
+    async def h(e, d):
+        return "ok"
+    from types import SimpleNamespace
+    data = {"user": SimpleNamespace(id=5, lang="uz"), "is_admin": False, "is_private": True}
+    res = [await th(h, Ev(), data) for _ in range(10)]
+    assert res.count("ok") == 6 and len(answered) == 1
+    print("✓ anti-flood (6 messages / 10 s)")
 
     await dp.emit_shutdown(bot=bot)
     print("\nALL TESTS PASSED")

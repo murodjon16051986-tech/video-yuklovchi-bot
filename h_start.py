@@ -14,15 +14,15 @@ router.message.filter(MagicData(F.is_private))
 
 
 @router.message(CommandStart())
-async def start(message: Message, user: db.User):
+async def start(message: Message, user: db.User, is_admin: bool):
     await message.answer(t(user.lang, "welcome", name=escape(user.first_name or "")),
-                         reply_markup=main_menu(user.lang))
+                         reply_markup=main_menu(user.lang, is_admin))
 
 
 @router.message(Command("help"))
 @router.message(F.text.in_(all_variants("btn_help")))
-async def help_(message: Message, user: db.User):
-    await message.answer(t(user.lang, "help"), reply_markup=main_menu(user.lang))
+async def help_(message: Message, user: db.User, is_admin: bool):
+    await message.answer(t(user.lang, "help"), reply_markup=main_menu(user.lang, is_admin))
 
 
 @router.message(Command("lang"))
@@ -32,13 +32,13 @@ async def lang_menu(message: Message, user: db.User):
 
 
 @router.callback_query(F.data.startswith("lang:"))
-async def set_lang(call: CallbackQuery, user: db.User):
+async def set_lang(call: CallbackQuery, user: db.User, is_admin: bool):
     code = call.data.split(":", 1)[1]
     if code in LANGS:
         user.lang = code
     await call.answer(t(user.lang, "lang_set"))
     await call.message.delete()
-    await call.message.answer(t(user.lang, "lang_set"), reply_markup=main_menu(user.lang))
+    await call.message.answer(t(user.lang, "lang_set"), reply_markup=main_menu(user.lang, is_admin))
 
 
 @router.callback_query(F.data == "checksub")

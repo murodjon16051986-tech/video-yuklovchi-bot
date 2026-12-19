@@ -6,7 +6,8 @@ T = {
             "👋 Salom, <b>{name}</b>!\n\n"
             "Men <b>Instagram</b>, <b>YouTube</b> va <b>TikTok</b>dan video yuklab beraman 📥\n\n"
             "Shunchaki video <b>havolasini</b> yuboring — men videoni tashlayman.\n"
-            "Video ostidagi <b>🎵 Qo'shiqni topish</b> tugmasi videodagi musiqani aniqlab beradi.\n\n"
+            "Video ostidagi <b>🎵 Qo'shiqni topish</b> tugmasi videodagi musiqani aniqlab beradi.\n"
+            "🎶 Yoki <b>qo'shiq nomini</b> yozing — topib beraman.\n\n"
             "👥 Meni guruhga qo'shsangiz, u yerda ham havolalarni yuklab beraman."
         ),
         "help": (
@@ -16,6 +17,7 @@ T = {
             "3️⃣ Video keladi. Ostidagi tugmalar:\n"
             "   🎵 <b>Qo'shiqni topish</b> — videodagi musiqa nomi va ijrochisi\n"
             "   🎧 <b>MP3</b> — videoning ovozini audio qilib olish\n\n"
+            "🎶 Qo'shiq nomini yozsangiz (masalan: <i>Shahzoda Bevafo</i>), topib, tinglash havolalari bilan yuboraman.\n\n"
             "ℹ️ Cheklovlar: video 50 MB gacha (Telegram cheklovi), YouTube'dan 20 daqiqagacha.\n"
             "Yopiq (private) akkauntlardagi videolarni yuklab bo'lmaydi."
         ),
@@ -53,6 +55,15 @@ T = {
         "must_subscribe": "📢 Botdan foydalanish uchun kanal(lar)ga obuna bo'ling va «✅ Obuna bo'ldim»ni bosing:",
         "sub_ok": "✅ Rahmat! Endi havolani yuboring.",
         "sub_not_yet": "❌ Hali obuna bo'lmagansiz.",
+        "searching_music": "🔎 Qidirilmoqda...",
+        "music_results": "🎶 <b>«{q}»</b> bo'yicha topildi. Tanlang:",
+        "music_none": "😕 <b>«{q}»</b> bo'yicha qo'shiq topilmadi. Ijrochi va qo'shiq nomini boshqacha yozib ko'ring.",
+        "query_short": "✍️ Qo'shiq yoki ijrochi nomini yozing (kamida 2 harf) yoki video havolasini yuboring.",
+        "track_caption": "🎵 <b>{title}</b>\n👤 {artist}{album}\n\n🎧 30 soniyalik parcha. To'liq qo'shiqni quyidagi tugmalar orqali tinglang.\n📥 @{bot}",
+        "btn_find_track": "🔎 Qo'shiqni tinglash",
+        "btn_deezer": "🟣 Deezer",
+        "btn_stats": "📊 Statistika",
+        "err_platform_blocked": "⚠️ {platform} hozircha serverimizga yuklashga ruxsat bermayapti. Admin xabardor qilindi, tez orada tuzatiladi. Boshqa havola yoki qo'shiq nomini yuborib ko'ring.",
         "expired": "Bu tugma eskirgan. Havolani qayta yuboring.",
     },
     "ru": {
@@ -60,7 +71,8 @@ T = {
             "👋 Привет, <b>{name}</b>!\n\n"
             "Я скачиваю видео из <b>Instagram</b>, <b>YouTube</b> и <b>TikTok</b> 📥\n\n"
             "Просто отправь <b>ссылку</b> на видео — я пришлю его.\n"
-            "Кнопка <b>🎵 Найти песню</b> под видео определит музыку из ролика.\n\n"
+            "Кнопка <b>🎵 Найти песню</b> под видео определит музыку из ролика.\n"
+            "🎶 Или напиши <b>название песни</b> — я найду её.\n\n"
             "👥 Добавь меня в группу — буду скачивать ссылки и там."
         ),
         "help": (
@@ -70,6 +82,7 @@ T = {
             "3️⃣ Придёт видео. Кнопки под ним:\n"
             "   🎵 <b>Найти песню</b> — название и исполнитель музыки\n"
             "   🎧 <b>MP3</b> — звук из видео в виде аудио\n\n"
+            "🎶 Напиши название песни — найду и пришлю со ссылками для прослушивания.\n\n"
             "ℹ️ Ограничения: видео до 50 МБ (лимит Telegram), с YouTube до 20 минут.\n"
             "Видео из закрытых аккаунтов скачать нельзя."
         ),
@@ -107,6 +120,15 @@ T = {
         "must_subscribe": "📢 Чтобы пользоваться ботом, подпишись на канал(ы) и нажми «✅ Я подписался»:",
         "sub_ok": "✅ Спасибо! Теперь отправь ссылку.",
         "sub_not_yet": "❌ Ты ещё не подписался.",
+        "searching_music": "🔎 Ищу...",
+        "music_results": "🎶 Найдено по запросу <b>«{q}»</b>. Выбери:",
+        "music_none": "😕 По запросу <b>«{q}»</b> ничего не найдено. Попробуй написать исполнителя и название иначе.",
+        "query_short": "✍️ Напиши название песни или исполнителя (минимум 2 буквы) или отправь ссылку на видео.",
+        "track_caption": "🎵 <b>{title}</b>\n👤 {artist}{album}\n\n🎧 Фрагмент 30 секунд. Полную песню слушай по кнопкам ниже.\n📥 @{bot}",
+        "btn_find_track": "🔎 Послушать песню",
+        "btn_deezer": "🟣 Deezer",
+        "btn_stats": "📊 Статистика",
+        "err_platform_blocked": "⚠️ {platform} сейчас не даёт скачивать с нашего сервера. Админ уведомлён, скоро исправим. Попробуй другую ссылку или название песни.",
         "expired": "Кнопка устарела. Отправь ссылку ещё раз.",
     },
     "en": {
@@ -114,7 +136,8 @@ T = {
             "👋 Hi, <b>{name}</b>!\n\n"
             "I download videos from <b>Instagram</b>, <b>YouTube</b> and <b>TikTok</b> 📥\n\n"
             "Just send a video <b>link</b> — I'll send the video back.\n"
-            "The <b>🎵 Find song</b> button under the video identifies its music.\n\n"
+            "The <b>🎵 Find song</b> button under the video identifies its music.\n"
+            "🎶 Or type a <b>song name</b> — I'll find it.\n\n"
             "👥 Add me to a group and I'll download links there too."
         ),
         "help": (
@@ -124,6 +147,7 @@ T = {
             "3️⃣ You get the video. Buttons under it:\n"
             "   🎵 <b>Find song</b> — the music's title and artist\n"
             "   🎧 <b>MP3</b> — the video's sound as audio\n\n"
+            "🎶 Type a song name and I'll find it with links to listen.\n\n"
             "ℹ️ Limits: videos up to 50 MB (Telegram limit), YouTube up to 20 minutes.\n"
             "Videos from private accounts can't be downloaded."
         ),
@@ -161,6 +185,15 @@ T = {
         "must_subscribe": "📢 To use the bot, join the channel(s) and tap «✅ I've joined»:",
         "sub_ok": "✅ Thanks! Now send a link.",
         "sub_not_yet": "❌ You haven't joined yet.",
+        "searching_music": "🔎 Searching...",
+        "music_results": "🎶 Results for <b>«{q}»</b>. Pick one:",
+        "music_none": "😕 Nothing found for <b>«{q}»</b>. Try writing the artist and title differently.",
+        "query_short": "✍️ Type a song or artist name (at least 2 letters) or send a video link.",
+        "track_caption": "🎵 <b>{title}</b>\n👤 {artist}{album}\n\n🎧 30-second preview. Listen to the full song with the buttons below.\n📥 @{bot}",
+        "btn_find_track": "🔎 Listen to the song",
+        "btn_deezer": "🟣 Deezer",
+        "btn_stats": "📊 Stats",
+        "err_platform_blocked": "⚠️ {platform} isn't allowing downloads from our server right now. The admin has been notified. Try another link or a song name.",
         "expired": "This button has expired. Send the link again.",
     },
 }
@@ -168,7 +201,7 @@ T = {
 
 def t(lang: str, key: str, **kw) -> str:
     text = T.get(lang, T["uz"]).get(key) or T["uz"][key]
-    return text.format(**kw) if kw else text
+    return text.format(**kw) if kw and "{" in text else text
 
 
 def all_variants(key: str) -> set[str]:

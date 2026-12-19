@@ -109,6 +109,9 @@ class Downloader:
     @staticmethod
     def _classify(e: Exception) -> DownloadError:
         msg = str(e).lower()
+        if ("confirm you" in msg and "not a bot" in msg) or "empty media response" in msg \
+                or "rate-limit" in msg or "login required" in msg or "requested content is not available" in msg:
+            return DownloadError("platform_blocked", str(e))
         if "private" in msg or "login" in msg or "sign in" in msg or "cookies" in msg or "rate-limit" in msg:
             return DownloadError("blocked", str(e))
         if "file is larger" in msg or "max_filesize" in msg or "too large" in msg:

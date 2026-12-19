@@ -1,5 +1,6 @@
 """Entry point: webhook on a server (Render), long polling locally."""
 import asyncio
+import os
 import logging
 import sys
 
@@ -13,10 +14,12 @@ from aiohttp import web
 
 import h_admin
 import h_download
+import h_music
 import h_start
 from config import load_config
 from db import Database
 from downloader import Downloader, Recognizer
+from music import Music
 from middlewares import DbMiddleware, SubscriptionMiddleware, ThrottleMiddleware
 
 logging.basicConfig(level=logging.INFO, stream=sys.stdout,
@@ -40,6 +43,7 @@ def build() -> tuple[Bot, Dispatcher, Database]:
     dp = Dispatcher(config=config, database=database)
     dp["dl"] = Downloader(config.max_parallel, config.instagram_cookies, config.youtube_cookies)
     dp["rec"] = Recognizer()
+    dp["music"] = Music()
 
     db_mw = DbMiddleware(database, config)
     sub_mw = SubscriptionMiddleware(config)
@@ -47,9 +51,9 @@ def build() -> tuple[Bot, Dispatcher, Database]:
     for observer in (dp.message, dp.callback_query):
         observer.outer_middleware(db_mw)
         observer.middleware(sub_mw)
-    dp.message.middleware(ThrottleMiddleware())
+    dp.message.middleware(ThrottleMiddleware(rate=int(os.getenv("THROTTLE_RATE", "6"))))
 
-    dp.include_routers(h_admin.router, h_start.router, h_download.router)
+    dp.include_routers(h_admin.router, h_start.router, h_music.router, h_download.router)
 
     async def on_startup(bot: Bot):
         await database.init()
@@ -64,6 +68,7 @@ def build() -> tuple[Bot, Dispatcher, Database]:
         log.info("Bot @%s started (%s)", me.username, "webhook" if config.use_webhook else "polling")
 
     async def on_shutdown(bot: Bot):
+        await dp["music"].close()
         await database.close()
 
     dp.startup.register(on_startup)
